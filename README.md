@@ -1,51 +1,70 @@
 # CINEMAX Movie App
 
-React Native final project for class **PT SD 16 SAT**.
+![React Native](https://img.shields.io/badge/React%20Native-0.81.5-61dafb?style=flat-square)
+![Expo](https://img.shields.io/badge/Expo-54-000020?style=flat-square)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?style=flat-square)
+![Status](https://img.shields.io/badge/Status-Final%20Project-12cdd9?style=flat-square)
 
-CINEMAX is a mobile movie application built with Expo, React Native, and TypeScript. The app allows users to register, log in, verify their account, browse movies, search movies, view movie details, save movies to a watch list, and manage their profile.
+CINEMAX is a React Native movie application built for the **React Native Final Project** in class **PT SD 16 SAT**. The app supports account authentication, email verification, movie browsing, movie search, movie details, watch list storage, and profile management.
 
-## Project Information
+## Project Info
 
-- Project name: CINEMAX Movie App
-- Submission folder: PT-SD-16-SAT-CINEMAX-ReactNative-FinalProject-YeunVicheka-EngreaksmeyKimreach-MeimeiSiv-HeangLyly
-- Subject: React Native Final Project
-- Class: PT SD 16 SAT
-- Framework: React Native with Expo
-- Language: TypeScript
+| Item | Detail |
+| --- | --- |
+| Project | CINEMAX Movie App |
+| Subject | React Native Final Project |
+| Class | PT SD 16 SAT |
+| Framework | React Native with Expo |
+| Language | TypeScript |
+| Submission Folder | `PT-SD-16-SAT-CINEMAX-ReactNative-FinalProject-YeunVicheka-EngreaksmeyKimreach-MeimeiSiv-HeangLyly` |
 
 ## Team Members
 
-- Yeun Vicheka
-- Engreaksmey Kimreach
-- Meimei Siv
-- Heang Lyly
+| No. | Name |
+| --- | --- |
+| 1 | Yeun Vicheka |
+| 2 | Engreaksmey Kimreach |
+| 3 | Meimei Siv |
+| 4 | Heang Lyly |
 
-## Main Features
+## Features
 
-- Register new account
+**Authentication**
+
+- Register with first name, last name, email, and password
 - Login and logout
 - Email verification code
 - Forgot password and reset password
-- View and edit profile information
 - Change password
+
+**Movies**
+
 - Browse now playing, upcoming, top rated, and popular movies
 - Search movies by title
-- View movie detail, overview, reviews, and cast
+- View movie details, overview, reviews, and cast
+- Load posters and backdrop images from TMDB
+
+**Profile and Storage**
+
+- View and edit profile information
+- Save profile cache with AsyncStorage
 - Save movies to a local watch list
-- Clear saved watch list cache
-- Profile page with default avatar and settings
+- Remove saved movies and clear watch list cache
+- Use default profile avatar
 
-## Technologies Used
+## Tech Stack
 
-- React Native
-- Expo
-- TypeScript
-- React Navigation
-- AsyncStorage
-- TMDB API
-- Teacher Laravel authentication API
+| Area | Technology |
+| --- | --- |
+| App Framework | React Native, Expo |
+| Language | TypeScript |
+| Navigation | React Navigation |
+| Local Storage | AsyncStorage |
+| Icons | Expo Vector Icons |
+| Movie Data | TMDB API |
+| Authentication | Teacher Laravel Authentication API |
 
-## APIs Used
+## APIs
 
 Authentication API:
 
@@ -53,28 +72,23 @@ Authentication API:
 https://laravel-auth-api-opal.vercel.app/api/
 ```
 
-This API is used for register, login, logout, email verification, forgot password, profile, edit profile, and change password.
+Used for:
 
-TMDB API is used for movie data:
+- Register
+- Login
+- Logout
+- Email verification
+- Forgot password
+- Reset password
+- Profile
+- Edit profile
+- Change password
 
-- Now playing movies
-- Upcoming movies
-- Popular movies
-- Top rated movies
-- Movie search
-- Movie detail
-- Movie cast
-- Poster and backdrop images
-
-TMDB configuration is stored in:
+Movie data is loaded from TMDB. The TMDB token and image URLs are configured in:
 
 ```text
 src/constants/ApiConfig.ts
 ```
-
-## Profile Photo Note
-
-Profile photo upload is not included in this project. The profile screens use a default avatar because the teacher API does not provide reliable photo storage or a stable returned image URL during phone testing.
 
 ## Project Structure
 
@@ -97,27 +111,55 @@ src
 
 ## Important Files
 
-```text
-App.tsx
-src/navigation/RootStack.tsx
-src/network/services/AuthService.ts
-src/network/services/MovieService.ts
-src/network/services/TokenService.ts
-src/network/services/WatchListService.ts
-```
+| File | Purpose |
+| --- | --- |
+| `App.tsx` | App entry and navigation setup |
+| `src/navigation/RootStack.tsx` | All app routes |
+| `src/network/services/AuthService.ts` | Authentication API requests |
+| `src/network/services/MovieService.ts` | TMDB movie API requests |
+| `src/network/services/TokenService.ts` | Token storage |
+| `src/network/services/WatchListService.ts` | Local watch list storage |
+| `src/constants/ApiConfig.ts` | TMDB API configuration |
 
 ## How To Run
 
-Open PowerShell in the project folder:
+Clone the repository:
 
 ```powershell
-cd "D:\Term3 IT STEP\REACT NATIVE\PT-SD-16-SAT-CINEMAX-ReactNative-FinalProject-YeunVicheka-EngreaksmeyKimreach-MeimeiSiv-HeangLyly"
+git clone https://github.com/Vicihka/PT-SD-16-SAT-CINEMAX-ReactNative-FinalProject-YeunVicheka-EngreaksmeyKimreach-MeimeiSiv-HeangLyly.git
+```
+
+Open the project folder:
+
+```powershell
+cd "PT-SD-16-SAT-CINEMAX-ReactNative-FinalProject-YeunVicheka-EngreaksmeyKimreach-MeimeiSiv-HeangLyly"
+```
+
+Install dependencies:
+
+```powershell
 npm install
+```
+
+Start the app:
+
+```powershell
 npx expo start
 ```
 
-For web testing:
+Run on web:
 
 ```powershell
 npx expo start --web
 ```
+
+## Project Notes
+
+- This project does not include its own backend. It uses the provided teacher authentication API.
+- Movie information is loaded from TMDB.
+- Watch list data is saved locally with AsyncStorage because no watch list API was provided.
+- Profile photo upload is not included because the teacher API does not provide reliable photo storage or a stable returned image URL during phone testing.
+
+## License
+
+This project is submitted for school final project evaluation.
