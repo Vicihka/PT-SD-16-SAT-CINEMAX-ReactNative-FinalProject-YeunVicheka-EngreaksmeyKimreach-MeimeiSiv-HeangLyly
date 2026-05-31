@@ -79,6 +79,10 @@ export const register = async (
   });
 
   const data = await parseJson<LoginResponse>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Register failed"));
+  }
+
   return data;
 };
 
@@ -116,6 +120,10 @@ export const sendResetPasswordCode = async (
   });
 
   const data = await parseJson<MessageResponse>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Cannot send reset code"));
+  }
+
   return data;
 };
 
@@ -129,6 +137,10 @@ export const resetPassword = async (
   });
 
   const data = await parseJson<MessageResponse>(response);
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "Reset password failed"));
+  }
+
   return data;
 };
 

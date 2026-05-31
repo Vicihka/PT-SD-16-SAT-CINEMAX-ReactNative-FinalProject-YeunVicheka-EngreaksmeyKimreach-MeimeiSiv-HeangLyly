@@ -17,7 +17,6 @@ import { PrimaryButton } from "../../components/PrimaryButton";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { Colors } from "../../constants/Colors";
 import { register } from "../../network/services/AuthService";
-import { saveToken } from "../../network/services/TokenService";
 import { EMAIL_ERROR_MESSAGE, isValidEmail, normalizeEmail } from "../../utils/validation";
 
 export function RegisterScreen() {
@@ -70,11 +69,10 @@ export function RegisterScreen() {
       const token = data.token ?? data.Token ?? data.access_token;
 
       if (token) {
-        await saveToken(token);
         navigation.navigate("Verification", {
           email: cleanEmail,
           token,
-          nextScreen: "Root",
+          nextScreen: "Login",
         });
       } else {
         setErrorMessage(data.message ?? "Register failed");

@@ -57,7 +57,9 @@ export function CreatePasswordScreen({ route }: Props) {
       });
       resetTo(navigation, "Login");
     } catch (error) {
-      setErrorMessage("Reset password failed");
+      setErrorMessage(
+        error instanceof Error ? error.message : "Reset password failed",
+      );
     } finally {
       setIsLoading(false);
     }

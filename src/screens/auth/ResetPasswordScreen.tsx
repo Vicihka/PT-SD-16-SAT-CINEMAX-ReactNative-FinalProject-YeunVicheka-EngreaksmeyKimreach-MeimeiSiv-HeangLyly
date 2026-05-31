@@ -44,7 +44,9 @@ export function ResetPasswordScreen() {
         type: "reset",
       });
     } catch (error) {
-      setErrorMessage("Cannot send reset code");
+      setErrorMessage(
+        error instanceof Error ? error.message : "Cannot send reset code",
+      );
     } finally {
       setIsLoading(false);
     }
