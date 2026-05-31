@@ -5,7 +5,7 @@ import type { StaticScreenProps } from "@react-navigation/native";
 import { Colors } from "../../constants/Colors";
 import { ScreenHeader } from "../../components/ScreenHeader";
 import { Movie } from "../../network/models/Movie";
-import { fetchMovieCast, fetchMovieDetail } from "../../network/services/MovieService";
+import { fetchMovieCast, fetchMovieDetail, fetchMovieReviews, MovieReview } from "../../network/services/MovieService";
 import { isMovieInWatchList, toggleWatchListMovie } from "../../network/services/WatchListService";
 
 type Props = StaticScreenProps<{
@@ -16,6 +16,7 @@ export function MovieDetailScreen({ route }: Props) {
   const { movieId } = route.params;
   const [movie, setMovie] = useState<Movie | null>(null);
   const [casts, setCasts] = useState<{ id: number; name: string; image: string }[]>([]);
+  const [reviews, setReviews] = useState<MovieReview[]>([]);
   const [tab, setTab] = useState<"about" | "reviews" | "cast">("about");
   const [isSaved, setIsSaved] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -25,12 +26,14 @@ export function MovieDetailScreen({ route }: Props) {
     try {
       setIsLoading(true);
       setErrorMessage("");
-      const [detail, castData] = await Promise.all([
+      const [detail, castData, reviewData] = await Promise.all([
         fetchMovieDetail(movieId),
         fetchMovieCast(movieId),
+        fetchMovieReviews(movieId),
       ]);
       setMovie(detail);
       setCasts(castData);
+      setReviews(reviewData);
       setIsSaved(await isMovieInWatchList(detail.id));
     } catch (error) {
       setErrorMessage(
@@ -72,27 +75,29 @@ export function MovieDetailScreen({ route }: Props) {
       >
         <View style={styles.hero}>
           <Image source={{ uri: movie.backdrop }} style={styles.backdrop} />
-          <Image source={{ uri: movie.poster }} style={styles.poster} />
-          <View style={styles.heroTitleBlock}>
-            <Text style={styles.title}>{movie.title}</Text>
-          </View>
           <View style={styles.ratingBox}>
             <Text style={styles.rating}>★ {movie.rating}</Text>
           </View>
         </View>
         <View style={styles.content}>
-          <View style={styles.metaRow}>
-            <Text style={styles.meta}>
-              <Ionicons name="calendar-outline" size={14} /> {movie.year}
-            </Text>
-            <Text style={styles.separator}>|</Text>
-            <Text style={styles.meta}>
-              <Ionicons name="time-outline" size={14} /> {movie.duration}
-            </Text>
-            <Text style={styles.separator}>|</Text>
-            <Text style={styles.meta}>
-              <Ionicons name="ticket-outline" size={14} /> {movie.genre}
-            </Text>
+          <View style={styles.heroInfo}>
+            <Image source={{ uri: movie.poster }} style={styles.poster} />
+            <View style={styles.heroTextBlock}>
+              <Text style={styles.title}>{movie.title}</Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.meta}>
+                  <Ionicons name="calendar-outline" size={14} /> {movie.year}
+                </Text>
+                <Text style={styles.separator}>|</Text>
+                <Text style={styles.meta}>
+                  <Ionicons name="time-outline" size={14} /> {movie.duration}
+                </Text>
+                <Text style={styles.separator}>|</Text>
+                <Text style={styles.meta}>
+                  <Ionicons name="ticket-outline" size={14} /> {movie.genre}
+                </Text>
+              </View>
+            </View>
           </View>
           <View style={styles.tabs}>
             <Pressable style={styles.tabButton} onPress={() => setTab("about")}>
@@ -112,7 +117,7 @@ export function MovieDetailScreen({ route }: Props) {
             </Pressable>
           </View>
           {tab === "about" ? <Text style={styles.description}>{movie.description}</Text> : null}
-          {tab === "reviews" ? <ReviewList /> : null}
+          {tab === "reviews" ? <ReviewList reviews={reviews} /> : null}
           {tab === "cast" ? <CastList casts={casts} /> : null}
         </View>
       </ScrollView>
@@ -121,21 +126,30 @@ export function MovieDetailScreen({ route }: Props) {
   );
 }
 
-function ReviewList() {
+function ReviewList({ reviews }: { reviews: MovieReview[] }) {
+  if (reviews.length === 0) {
+    return (
+      <View style={styles.emptyReviews}>
+        <Ionicons name="chatbubble-ellipses-outline" size={42} color={Colors.muted} />
+        <Text style={styles.emptyReviewsText}>
+          TMDB does not have reviews for this movie yet.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View>
-      {[1, 2].map((item) => (
-        <View key={item} style={styles.reviewRow}>
+      {reviews.map((item) => (
+        <View key={item.id} style={styles.reviewRow}>
           <View style={styles.reviewAvatar}>
             <Ionicons name="person" size={28} color={Colors.text} />
           </View>
-          <Text style={styles.reviewRate}>6.3</Text>
+          <Text style={styles.reviewRate}>{item.rating}</Text>
           <View style={styles.reviewContent}>
-            <Text style={styles.reviewName}>Iqbal Shafiq Rozaan</Text>
-            <Text style={styles.reviewText}>
-              From DC Comics comes the Suicide Squad, an antihero team of
-              incarcerated supervillains who act as deniable assets for the
-              United States government.
+            <Text style={styles.reviewName}>{item.author}</Text>
+            <Text style={styles.reviewText} numberOfLines={8}>
+              {item.content}
             </Text>
           </View>
         </View>
@@ -173,10 +187,10 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 760,
     alignSelf: "center",
-    paddingBottom: 28,
+    paddingBottom: 40,
   },
   hero: {
-    height: 306,
+    height: 196,
     width: "100%",
   },
   backdrop: {
@@ -188,18 +202,7 @@ const styles = StyleSheet.create({
     width: 112,
     height: 154,
     borderRadius: 12,
-    position: "absolute",
-    left: 24,
-    top: 132,
     backgroundColor: Colors.surface,
-  },
-  heroTitleBlock: {
-    position: "absolute",
-    left: 152,
-    right: 24,
-    top: 201,
-    minHeight: 56,
-    justifyContent: "flex-start",
   },
   ratingBox: {
     position: "absolute",
@@ -219,6 +222,18 @@ const styles = StyleSheet.create({
     paddingTop: 0,
     paddingHorizontal: 24,
   },
+  heroInfo: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 18,
+    marginTop: -42,
+    marginBottom: 30,
+  },
+  heroTextBlock: {
+    flex: 1,
+    minWidth: 0,
+    paddingTop: 54,
+  },
   title: {
     color: Colors.text,
     fontSize: 20,
@@ -228,11 +243,10 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: "row",
-    justifyContent: "center",
     alignItems: "center",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 28,
+    marginTop: 14,
   },
   meta: {
     color: Colors.muted,
@@ -299,6 +313,18 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: 13,
     lineHeight: 19,
+  },
+  emptyReviews: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 36,
+  },
+  emptyReviewsText: {
+    color: Colors.muted,
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: "center",
+    marginTop: 12,
   },
   castGrid: {
     flexDirection: "row",

@@ -1,5 +1,5 @@
-import { ActivityIndicator, FlatList, Keyboard, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
-import { useEffect, useState } from "react";
+import { ActivityIndicator, FlatList, Image, Keyboard, Modal, NativeScrollEvent, NativeSyntheticEvent, Pressable, SafeAreaView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { BottomMenu } from "../../components/BottomMenu";
@@ -9,32 +9,113 @@ import { Colors } from "../../constants/Colors";
 import { Movie } from "../../network/models/Movie";
 import { searchMovies } from "../../network/services/MovieService";
 
+const LOAD_MORE_DISTANCE = 360;
+
 export function SearchScreen() {
   const navigation = useNavigation();
   const [searchText, setSearchText] = useState("");
   const [result, setResult] = useState<Movie[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [isInfoVisible, setIsInfoVisible] = useState(false);
+  const pendingRequestRef = useRef<string | null>(null);
+  const latestRequestIdRef = useRef(0);
+  const pageRef = useRef(1);
+  const totalPagesRef = useRef(1);
 
-  const loadSearchResult = async (text: string) => {
-    if (text.trim().length < 2) {
+  const prefetchPosters = (items: Movie[]) => {
+    items.forEach((item) => {
+      if (item.poster) {
+        Image.prefetch(item.poster);
+      }
+    });
+  };
+
+  const mergeUniqueMovies = (currentMovies: Movie[], nextMovies: Movie[]) => {
+    const movieIds = new Set(currentMovies.map((movie) => movie.id));
+    const uniqueMovies = nextMovies.filter((movie) => !movieIds.has(movie.id));
+
+    return [...currentMovies, ...uniqueMovies];
+  };
+
+  const loadSearchResult = async (text: string, nextPage = 1) => {
+    const query = text.trim();
+    const isFirstPage = nextPage === 1;
+    const requestKey = `${query}-${nextPage}`;
+
+    if (query.length < 2) {
       setResult([]);
       setErrorMessage("");
+      pageRef.current = 1;
+      totalPagesRef.current = 1;
       return;
     }
 
+    if (pendingRequestRef.current === requestKey) {
+      return;
+    }
+
+    const requestId = latestRequestIdRef.current + 1;
+    latestRequestIdRef.current = requestId;
+
     try {
-      setIsLoading(true);
+      pendingRequestRef.current = requestKey;
+
+      if (isFirstPage) {
+        setIsLoading(true);
+        setResult([]);
+        pageRef.current = 1;
+        totalPagesRef.current = 1;
+      } else {
+        setIsLoadingMore(true);
+      }
+
       setErrorMessage("");
-      const data = await searchMovies(text);
-      setResult(data);
+      const data = await searchMovies(query, nextPage);
+
+      if (requestId !== latestRequestIdRef.current) {
+        return;
+      }
+
+      pageRef.current = data.page;
+      totalPagesRef.current = data.totalPages;
+      prefetchPosters(data.movies);
+      setResult((currentResult) => (
+        isFirstPage ? data.movies : mergeUniqueMovies(currentResult, data.movies)
+      ));
     } catch (error) {
+      if (requestId !== latestRequestIdRef.current) {
+        return;
+      }
+
       setErrorMessage(
         error instanceof Error ? error.message : "Cannot search movie",
       );
     } finally {
-      setIsLoading(false);
+      if (pendingRequestRef.current === requestKey) {
+        pendingRequestRef.current = null;
+        setIsLoading(false);
+        setIsLoadingMore(false);
+      }
+    }
+  };
+
+  const loadMoreSearchResults = () => {
+    if (isLoading || isLoadingMore || pageRef.current >= totalPagesRef.current) {
+      return;
+    }
+
+    loadSearchResult(searchText, pageRef.current + 1);
+  };
+
+  const handleListScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const distanceFromBottom =
+      contentSize.height - (contentOffset.y + layoutMeasurement.height);
+
+    if (distanceFromBottom < LOAD_MORE_DISTANCE) {
+      loadMoreSearchResults();
     }
   };
 
@@ -79,6 +160,18 @@ export function SearchScreen() {
             contentContainerStyle={styles.listContent}
             keyboardShouldPersistTaps="handled"
             onScrollBeginDrag={Keyboard.dismiss}
+            onEndReached={loadMoreSearchResults}
+            onEndReachedThreshold={0.35}
+            onScroll={handleListScroll}
+            scrollEventThrottle={250}
+            initialNumToRender={12}
+            maxToRenderPerBatch={10}
+            updateCellsBatchingPeriod={50}
+            windowSize={10}
+            removeClippedSubviews={false}
+            ListFooterComponent={(
+              isLoadingMore ? <ActivityIndicator color={Colors.cyan} style={styles.footerLoader} /> : null
+            )}
             renderItem={({ item }) => (
               <MovieItem
                 movie={item}
@@ -174,6 +267,10 @@ const styles = StyleSheet.create({
     color: Colors.red,
     textAlign: "center",
     marginBottom: 20,
+  },
+  footerLoader: {
+    marginTop: 4,
+    marginBottom: 24,
   },
   modalOverlay: {
     flex: 1,

@@ -21,10 +21,28 @@ export interface TmdbMovie {
   }[];
 }
 
+export interface TmdbGenreListResponse {
+  genres: {
+    id: number;
+    name: string;
+  }[];
+}
+
 export interface TmdbCreditsResponse {
   cast: {
     id: number;
     name: string;
     profile_path: string | null;
+  }[];
+}
+
+export interface TmdbReviewsResponse {
+  results: {
+    id: string;
+    author: string;
+    content: string;
+    author_details: {
+      rating: number | null;
+    };
   }[];
 }
